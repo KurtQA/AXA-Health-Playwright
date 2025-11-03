@@ -1,0 +1,32 @@
+#Node dependencies
+node_modules/
+
+#Test result outputs
+test-results/
+test-results/screenshots/
+test-results/videos/
+test-results/trace/
+cucumber-report/
+cucumber.html
+cucumber.json
+playwright-report/
+logs/
+
+#IDE / System files
+.vscode/
+.DS_Store
+
+#Rerun files
+rerun.txt
+
+#Environment and secret files
+**/.env
+**/.env.*
+src/helper/env/.env.*
+src/helper/auth/*.json
+src/helper/credentials/*.credentials.json
+secrets/
+*.secret.json
+
+
+

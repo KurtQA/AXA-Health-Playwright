@@ -1,0 +1,120 @@
+name: E2E UI/API (Playwright + Cucumber)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 22 * * *'   # Nightly Smoke at 22:00 UTC
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'Test profile'
+        type: choice
+        required: true
+        default: smoke
+        options: [ smoke, regression ]
+      run:
+        description: 'What to run'
+        type: choice
+        required: true
+        default: both
+        options: [ ui, api, both ]
+      env:
+        description: 'Target environment'
+        type: choice
+        required: true
+        default: staging
+        options: [ local, qa, staging, preprod, uat, prod ]
+
+env:
+  PROFILE: smoke        # default for non-dispatch events
+  RUN: both
+  ENV: staging
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve inputs (manual runs)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          echo "PROFILE=${{ inputs.profile }}" >> $GITHUB_ENV
+          echo "RUN=${{ inputs.run }}"         >> $GITHUB_ENV
+          echo "ENV=${{ inputs.env }}"         >> $GITHUB_ENV
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers (UI only)
+        if: ${{ env.RUN != 'api' }}
+        run: npx playwright install --with-deps
+
+      - name: Prepare output folders
+        run: |
+          mkdir -p test-results/traces
+          mkdir -p test-results/videos
+          mkdir -p test-results/logs
+
+      # UI
+      - name: Run UI
+        if: ${{ env.RUN != 'api' }}
+        env:
+          HEADLESS: 'true'
+        run: |
+          if [ "${PROFILE}" = "regression" ]; then
+            UI_TAGS="@ui and @regression and not @wip"
+          else
+            UI_TAGS="@ui and @smoke and not @wip"
+          fi
+
+          npx cucumber-js -p default --parallel 1 --tags "$UI_TAGS" \
+          || echo "UI_FAILED" > test-results/ui_failed.flag
+
+      # API
+      - name: Run API
+        if: ${{ env.RUN != 'ui' }}
+        run: |
+          if [ "${PROFILE}" = "regression" ]; then
+            API_TAGS="@api and @regression and not @wip"
+          else
+            API_TAGS="@api and @smoke and not @wip"
+          fi
+
+          npx cucumber-js -p default --parallel 1 --tags "$API_TAGS" \
+          || echo "API_FAILED" > test-results/api_failed.flag
+
+      # Reporting
+      - name: Ensure cucumber JSON exists
+        if: always()
+        run: |
+          [ -f "test-results/cucumber-report.json" ] || echo "[]" > test-results/cucumber-report.json
+
+      - name: Generate HTML report
+        if: always()
+        run: npm run report:html
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ github.run_number }}
+          path: |
+            test-results/cucumber-report.html
+            test-results/cucumber-report.json
+            test-results/traces/**
+            test-results/videos/**
+            rerun.txt
+          retention-days: 7

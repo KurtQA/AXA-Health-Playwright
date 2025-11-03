@@ -1,0 +1,12 @@
+{
+  "axa-quote": {
+    "person": {
+      "firstName": "ZeynepTest",
+      "lastName": "QualityTest",
+      "dob": {"day": 10, "month": 10,  "year": 1990 },
+      "dobValid":   { "day": 31, "month": 1,  "year": 1951 },
+      "dobUnder18": { "day": 12, "month": 12, "year": 2008 }
+    }
+  }
+}
+

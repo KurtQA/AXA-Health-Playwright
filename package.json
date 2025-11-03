@@ -1,0 +1,55 @@
+{
+  "name": "playwright-cucumber-ts",
+  "version": "1.0.0",
+  "description": "Playwright + Cucumber + TypeScript E2E (UI + API) with multi-environment support and legacy/CRM tagging",
+  "author": "ZeynepK",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+  "clean:reports": "rimraf reports test-results && mkdir test-results",
+  "ui:dob": "cross-env ENV=staging HEADLESS=false cucumber-js -p default --format rerun:rerun.txt --tags \"@ui and @dob and not @wip\" && node generate-report.js",
+  "ui:dob:positive": "npm run clean:reports && cross-env ENV=staging HEADLESS=false cucumber-js -p default --tags \"@ui and @dob and @positive\" && node generate-report.js",
+  "ui:dob:negative": "npm run clean:reports && cross-env ENV=staging HEADLESS=false cucumber-js -p default --tags \"@ui and @dob and @negative\" && node generate-report.js",
+  "report:html": "node generate-report.js",
+  "report:open": "node -e \"const p='test-results/cucumber-report.html'; const {execSync}=require('child_process'); const os=process.platform; if(os==='win32') execSync('powershell -NoProfile -Command Start-Process \\''+p+'\\'''); else if(os==='darwin') execSync('open \\''+p+'\\''); else execSync('xdg-open \\''+p+'\\'');\"",
+  "test:dob:report": "npm run clean:reports && npm run ui:dob && npm run report:open",
+  "clean": "rimraf --glob dist test-results .cucumber-report .allure-results .allure-report playwright-report blob-report rerun.txt *.zip",
+  "clean:logs": "rimraf reports test-results traces .cucumber-report allure-results playwright-report && mkdir reports && mkdir test-results",
+  "pw:install": "npx playwright install --with-deps",
+  "env:staging": "cross-env ENV=staging",
+  "test:ui": "cross-env ENV=staging cucumber-js -p default && node generate-report.js",
+  "clean:traces": "node -e \"const fs=require('fs');const p='test-results/traces';fs.rmSync(p,{recursive:true,force:true});fs.mkdirSync(p,{recursive:true});console.log('Cleaned traces folder:',p);\"",
+  "clean:artifacts": "node -e \"const fs=require('fs');const base='test-results';['traces','videos','screenshots'].forEach(d=>{const p=base+'/'+d;fs.rmSync(p,{recursive:true,force:true});fs.mkdirSync(p,{recursive:true});});console.log('Cleaned all artifacts under',base);\"",
+  "trace:open:latest": "node open-latest-trace.js",
+  "show:trace": "npx playwright show-trace",
+   "test:api": "cross-env ENV=staging cucumber-js -p default --format rerun:rerun.txt --tags \"@api and not @wip\"",
+   "test:ci": "cucumber-js --format json:test-results/cucumber-report.json --format progress --format rerun:rerun.txt",
+   "rerun:failed": "if exist rerun.txt cucumber-js @rerun.txt -r ts-node/register -r src//*.ts"
+
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^11.3.0",
+    "@cucumber/messages": "^27.2.0",
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^22.18.12",
+    "allure-cucumberjs": "^3.2.1",
+    "cross-env": "^7.0.3",
+    "cucumber-html-reporter": "^6.0.0",
+    "dotenv": "^16.6.1",
+    "dotenv-cli": "^8.0.0",
+    "fs-extra": "^11.2.0",
+    "multiple-cucumber-html-reporter": "^3.9.3",
+    "playwright": "^1.56.1",
+    "rimraf": "^6.0.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3",
+    "winston": "^3.17.0"
+  },
+  "dependencies": {
+    "axios": "^1.12.2",
+    "reflect-metadata": "^0.2.2"
+  }
+}
